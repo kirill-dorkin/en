@@ -43,8 +43,8 @@ export const HeartsModal = () => {
           </DialogTitle>
 
           <DialogDescription className="text-center text-base">
-            Купите новые в магазине за очки или повторите пройденный урок: за
-            повторение сердечки возвращаются.
+            Восстановите их в магазине: за очки, а если очков пока мало, то
+            бесплатно.
           </DialogDescription>
         </DialogHeader>
 

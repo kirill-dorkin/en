@@ -17,6 +17,7 @@ type ActionFormProps = PropsWithChildren<{
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   submit: string;
   variant?: ButtonProps["variant"];
+  size?: ButtonProps["size"];
   className?: string;
 }>;
 
@@ -29,6 +30,7 @@ export const ActionForm = ({
   action,
   submit,
   variant = "secondary",
+  size = "lg",
   className,
   children,
 }: ActionFormProps) => {
@@ -64,7 +66,7 @@ export const ActionForm = ({
         </p>
       )}
 
-      <Button size="lg" variant={variant} disabled={pending}>
+      <Button size={size} variant={variant} disabled={pending}>
         {pending ? "Секунду…" : submit}
       </Button>
     </form>

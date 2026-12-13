@@ -97,14 +97,17 @@ export const refillHearts = async () => {
   if (!currentUserProgress) throw new Error("User progress not found.");
   if (currentUserProgress.hearts === MAX_HEARTS)
     throw new Error("Hearts are already full.");
-  if (currentUserProgress.points < POINTS_TO_REFILL)
-    throw new Error("Not enough points.");
+
+  // A beginner out of hearts has no points yet and could not go on at all:
+  // without enough points the refill is free.
+  const price =
+    currentUserProgress.points < POINTS_TO_REFILL ? 0 : POINTS_TO_REFILL;
 
   await db
     .update(userProgress)
     .set({
       hearts: MAX_HEARTS,
-      points: currentUserProgress.points - POINTS_TO_REFILL,
+      points: currentUserProgress.points - price,
     })
     .where(eq(userProgress.userId, currentUserProgress.userId));
 

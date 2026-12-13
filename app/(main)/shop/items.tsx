@@ -18,7 +18,7 @@ export const Items = ({ hearts, points }: ItemsProps) => {
   const [pending, startTransition] = useTransition();
 
   const onRefillHearts = () => {
-    if (pending || hearts === MAX_HEARTS || points < POINTS_TO_REFILL) return;
+    if (pending || hearts === MAX_HEARTS) return;
 
     startTransition(() => {
       refillHearts().catch(() =>
@@ -36,19 +36,20 @@ export const Items = ({ hearts, points }: ItemsProps) => {
           <p className="text-base font-bold text-neutral-700 lg:text-xl">
             Восстановить сердечки
           </p>
+          <p className="text-sm text-muted-foreground">
+            {POINTS_TO_REFILL} очков. Если очков меньше, бесплатно.
+          </p>
         </div>
 
         <Button
           onClick={onRefillHearts}
-          disabled={
-            pending || hearts === MAX_HEARTS || points < POINTS_TO_REFILL
-          }
-          aria-disabled={
-            pending || hearts === MAX_HEARTS || points < POINTS_TO_REFILL
-          }
+          disabled={pending || hearts === MAX_HEARTS}
+          aria-disabled={pending || hearts === MAX_HEARTS}
         >
           {hearts === MAX_HEARTS ? (
             "полные"
+          ) : points < POINTS_TO_REFILL ? (
+            "бесплатно"
           ) : (
             <div className="flex items-center">
               <Image src="/points.svg" alt="Очки" height={20} width={20} />

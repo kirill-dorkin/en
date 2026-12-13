@@ -242,6 +242,33 @@ export const getLessonPercentage = cache(async () => {
   return percentage;
 });
 
+// A lesson with the word list it was generated from, for the edit form.
+export const getLessonWords = cache(async (lessonId: number) => {
+  const lesson = await db.query.lessons.findFirst({
+    where: eq(lessons.id, lessonId),
+    with: {
+      unit: true,
+      challenges: {
+        // "ASSIST" questions hold the pair as is: English word, right option
+        where: eq(challenges.type, "ASSIST"),
+        orderBy: (challenges, { asc }) => [asc(challenges.order)],
+        with: { challengeOptions: true },
+      },
+    },
+  });
+
+  if (!lesson) return null;
+
+  return {
+    ...lesson,
+    words: lesson.challenges.map((challenge) => ({
+      en: challenge.question,
+      ru:
+        challenge.challengeOptions.find((option) => option.correct)?.text ?? "",
+    })),
+  };
+});
+
 // Top ten among the people the user studies with: everyone in their groups.
 export const getTopTenUsers = cache(async () => {
   const { userId } = await auth();

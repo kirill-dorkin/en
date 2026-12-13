@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
 import type { FormState } from "@/components/action-form";
 import db from "@/db/drizzle";
@@ -47,6 +48,31 @@ export const createLesson = async (
     };
   if (words.some((word) => word.en.length > 60 || word.ru.length > 60))
     return { error: "Слово или перевод длиннее 60 символов." };
+
+  // Editing: the questions are generated from the words, so the lesson is
+  // rebuilt in its old place and students go through it again.
+  const lessonId = Number(field("lessonId"));
+  if (lessonId) {
+    const old = await db.query.lessons.findFirst({
+      where: eq(lessons.id, lessonId),
+      with: { unit: true },
+    });
+    if (old?.unit.courseId !== group.courseId)
+      return { error: "Урок не найден. Обновите страницу." };
+
+    await insertLesson({
+      unitId: old.unitId,
+      title,
+      note,
+      order: old.order,
+      words,
+    });
+    await db.delete(lessons).where(eq(lessons.id, old.id));
+
+    revalidatePath("/learn");
+    revalidatePath("/class");
+    redirect(`/teach?group=${group.id}`);
+  }
 
   const courseUnits = await db.query.units.findMany({
     where: eq(units.courseId, group.courseId),

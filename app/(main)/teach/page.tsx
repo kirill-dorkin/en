@@ -8,11 +8,12 @@ import {
   labelClassName,
 } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
-import { getCourseById, getMyClasses } from "@/db/queries";
+import { getCourseById, getLessonWords, getMyClasses } from "@/db/queries";
+import { formatWords } from "@/lib/words";
 import { requireUser } from "@/lib/auth";
 
 type TeachPageProps = {
-  searchParams: Promise<{ group?: string }>;
+  searchParams: Promise<{ group?: string; edit?: string }>;
 };
 
 const TeachPage = async ({ searchParams }: TeachPageProps) => {
@@ -36,9 +37,13 @@ const TeachPage = async ({ searchParams }: TeachPageProps) => {
       </div>
     );
 
-  const { group: groupId } = await searchParams;
+  const { group: groupId, edit } = await searchParams;
   const group = groups.find((g) => String(g.id) === groupId) ?? groups[0];
   const units = (await getCourseById(group.courseId))?.units ?? [];
+
+  const lessonToEdit = edit ? await getLessonWords(Number(edit)) : null;
+  const editing =
+    lessonToEdit?.unit.courseId === group.courseId ? lessonToEdit : null;
 
   return (
     <div className="mx-auto max-w-[912px] px-6 pb-10">
@@ -60,18 +65,39 @@ const TeachPage = async ({ searchParams }: TeachPageProps) => {
       <div className="grid gap-10 lg:grid-cols-2">
         <div>
           <h2 className="mb-2 text-xl font-bold text-neutral-700">
-            Новый урок для «{group.name}»
+            {editing
+              ? `Изменить урок «${editing.title}»`
+              : `Новый урок для «${group.name}»`}
           </h2>
           <p className="mb-6 text-muted-foreground">
-            Объясните тему и дайте слова. Вопросы появятся сами: по два на
-            каждое слово.
+            {editing ? (
+              <>
+                После сохранения ученики проходят этот урок заново. Очки у них
+                остаются.{" "}
+                <Link
+                  href={`/teach?group=${group.id}`}
+                  className="font-bold text-sky-500"
+                >
+                  Не менять
+                </Link>
+              </>
+            ) : (
+              "Объясните тему и дайте слова. Вопросы появятся сами: по два на каждое слово."
+            )}
           </p>
 
-          {/* key: switching the group must start from an empty form */}
-          <ActionForm key={group.id} action={createLesson} submit="Дать урок">
+          {/* key: another group or lesson must start from its own values */}
+          <ActionForm
+            key={`${group.id}-${editing?.id}`}
+            action={createLesson}
+            submit={editing ? "Сохранить урок" : "Дать урок"}
+          >
             <input type="hidden" name="classId" value={group.id} />
+            {editing && (
+              <input type="hidden" name="lessonId" value={editing.id} />
+            )}
 
-            <div className="group">
+            <div className={editing ? "hidden" : "group"}>
               <label className={labelClassName} htmlFor="unit">
                 Раздел
               </label>
@@ -112,6 +138,7 @@ const TeachPage = async ({ searchParams }: TeachPageProps) => {
                 id="title"
                 name="title"
                 placeholder="Например, «В аэропорту»"
+                defaultValue={editing?.title}
                 maxLength={60}
                 required
               />
@@ -126,6 +153,7 @@ const TeachPage = async ({ searchParams }: TeachPageProps) => {
                 id="note"
                 name="note"
                 rows={4}
+                defaultValue={editing?.note ?? undefined}
                 maxLength={3000}
                 placeholder="Правило, примеры, на что обратить внимание"
               />
@@ -140,6 +168,7 @@ const TeachPage = async ({ searchParams }: TeachPageProps) => {
                 id="words"
                 name="words"
                 rows={7}
+                defaultValue={editing ? formatWords(editing.words) : undefined}
                 placeholder={
                   "boarding pass - посадочный талон\ngate - выход на посадку\ndelay - задержка"
                 }
@@ -176,9 +205,15 @@ const TeachPage = async ({ searchParams }: TeachPageProps) => {
                         {i + 1}. {lesson.title}
                       </span>
 
-                      <details className="text-right">
-                        <summary className="cursor-pointer list-none text-sm font-bold text-rose-500">
-                          Удалить
+                      <details className="shrink-0 text-right">
+                        <summary className="flex cursor-pointer list-none gap-x-3 text-sm font-bold">
+                          <Link
+                            href={`/teach?group=${group.id}&edit=${lesson.id}`}
+                            className="text-sky-500"
+                          >
+                            Изменить
+                          </Link>
+                          <span className="text-rose-500">Удалить</span>
                         </summary>
                         <form action={deleteLesson} className="mt-2">
                           <input

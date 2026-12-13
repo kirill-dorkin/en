@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
 import type { FormState } from "@/components/action-form";
+import { addToClass } from "@/db/classes";
 import db from "@/db/drizzle";
 import { userProgress, users } from "@/db/schema";
 import {
@@ -56,6 +57,12 @@ export const register = async (
       .values({ userId: user.id, userName: user.name });
 
   await startSession(user.id);
+
+  // Came by a teacher's invitation link: straight into the group's lessons.
+  const join = field(formData, "join");
+  if (role === "STUDENT" && join && (await addToClass(user, join)))
+    redirect("/learn");
+
   redirect("/class");
 };
 
@@ -74,6 +81,10 @@ export const login = async (
     return { error: "Почта или пароль не подходят." };
 
   await startSession(user.id);
+
+  const join = field(formData, "join");
+  if (user.role === "STUDENT" && join) await addToClass(user, join);
+
   redirect("/learn");
 };
 

@@ -7,7 +7,13 @@ import {
   labelClassName,
 } from "@/components/action-form";
 
-const SignInPage = () => {
+type SignInPageProps = {
+  searchParams: Promise<{ join?: string }>;
+};
+
+const SignInPage = async ({ searchParams }: SignInPageProps) => {
+  const { join } = await searchParams;
+
   return (
     <div className="w-full max-w-[400px]">
       <h1 className="mb-6 text-center text-2xl font-bold text-neutral-700">
@@ -15,6 +21,7 @@ const SignInPage = () => {
       </h1>
 
       <ActionForm action={login} submit="Войти">
+        {join && <input type="hidden" name="join" value={join} />}
         <div>
           <label className={labelClassName} htmlFor="email">
             Почта
@@ -46,9 +53,17 @@ const SignInPage = () => {
 
       <p className="mt-6 text-center text-neutral-500">
         Ещё нет аккаунта?{" "}
-        <Link href="/sign-up" className="font-bold text-sky-500">
+        <Link
+          href={join ? `/sign-up?join=${join}` : "/sign-up"}
+          className="font-bold text-sky-500"
+        >
           Зарегистрироваться
         </Link>
+      </p>
+
+      <p className="mt-3 text-center text-sm text-neutral-500">
+        Забыли пароль? Ученику новый пароль выдаёт учитель: в списке своей
+        группы.
       </p>
     </div>
   );
