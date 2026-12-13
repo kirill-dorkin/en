@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 
@@ -11,7 +11,7 @@ import { UserProgress } from "@/components/user-progress";
 import { getTopTenUsers, getUserProgress } from "@/db/queries";
 
 const LeaderboardPage = async () => {
-  await requireUser();
+  await requireStudent();
 
   const userProgressData = getUserProgress();
   const leaderboardData = getTopTenUsers();

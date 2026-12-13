@@ -69,3 +69,12 @@ export const currentUser = cache(async () => {
 export const requireUser = async () => {
   return (await currentUser()) ?? redirect("/sign-in");
 };
+
+// Lessons, points, hearts and the shop are the student's side. A teacher's
+// place is their groups.
+export const requireStudent = async () => {
+  const user = await requireUser();
+  if (user.role === "TEACHER") redirect("/class");
+
+  return user;
+};

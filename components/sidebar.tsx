@@ -22,7 +22,7 @@ export const Sidebar = async ({ className }: SidebarProps) => {
         className
       )}
     >
-      <Link href="/learn" prefetch>
+      <Link href={user?.role === "TEACHER" ? "/class" : "/learn"} prefetch>
         <div className="flex items-center gap-x-3 pb-7 pl-4 pt-8">
           <Image src="/mascot.svg" alt="" height={40} width={40} />
 
@@ -33,17 +33,27 @@ export const Sidebar = async ({ className }: SidebarProps) => {
       </Link>
 
       <div className="flex flex-1 flex-col gap-y-2">
-        <SidebarItem label="Уроки" href="/learn" iconSrc="/learn.svg" />
-        <SidebarItem
-          label="Рейтинг"
-          href="/leaderboard"
-          iconSrc="/leaderboard.svg"
-        />
-        <SidebarItem label="Задания" href="/quests" iconSrc="/quests.svg" />
-        <SidebarItem label="Магазин" href="/shop" iconSrc="/shop.svg" />
-        <SidebarItem label="Группы" href="/class" iconSrc="/girl.svg" />
-        {user?.role === "TEACHER" && (
-          <SidebarItem label="Уроки групп" href="/teach" iconSrc="/robot.svg" />
+        {user?.role === "TEACHER" ? (
+          <>
+            <SidebarItem label="Группы" href="/class" iconSrc="/girl.svg" />
+            <SidebarItem
+              label="Уроки групп"
+              href="/teach"
+              iconSrc="/learn.svg"
+            />
+          </>
+        ) : (
+          <>
+            <SidebarItem label="Уроки" href="/learn" iconSrc="/learn.svg" />
+            <SidebarItem
+              label="Рейтинг"
+              href="/leaderboard"
+              iconSrc="/leaderboard.svg"
+            />
+            <SidebarItem label="Задания" href="/quests" iconSrc="/quests.svg" />
+            <SidebarItem label="Магазин" href="/shop" iconSrc="/shop.svg" />
+            <SidebarItem label="Группа" href="/class" iconSrc="/girl.svg" />
+          </>
         )}
       </div>
 

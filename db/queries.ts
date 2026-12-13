@@ -39,20 +39,18 @@ export const getMyClasses = cache(async () => {
     .where(eq(classMembers.userId, user.id));
 });
 
-// The open starter course plus the courses of the user's own groups.
+// Courses of the user's own groups: there is nothing to study outside a group.
 export const getCourses = cache(async () => {
-  const [all, groupCourses, myClasses] = await Promise.all([
-    db.query.courses.findMany(),
-    db.select({ courseId: classes.courseId }).from(classes),
-    getMyClasses(),
-  ]);
+  const myClasses = await getMyClasses();
 
-  const belongsToGroup = new Set(groupCourses.map((c) => c.courseId));
-  const mine = new Set(myClasses.map((c) => c.courseId));
+  if (myClasses.length === 0) return [];
 
-  return all.filter(
-    (course) => !belongsToGroup.has(course.id) || mine.has(course.id)
-  );
+  return db.query.courses.findMany({
+    where: inArray(
+      courses.id,
+      myClasses.map((c) => c.courseId)
+    ),
+  });
 });
 
 export const getUserProgress = cache(async () => {

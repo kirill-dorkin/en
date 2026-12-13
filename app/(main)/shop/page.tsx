@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 
@@ -11,7 +11,7 @@ import { getUserProgress } from "@/db/queries";
 import { Items } from "./items";
 
 const ShopPage = async () => {
-  await requireUser();
+  await requireStudent();
 
   const userProgressData = getUserProgress();
 

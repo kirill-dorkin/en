@@ -12,7 +12,6 @@
     "format:fix": "prettier --write .",
     "db:studio": "drizzle-kit studio",
     "db:push": "drizzle-kit push",
-    "db:seed": "tsx ./scripts/seed.ts",
     "test": "tsx --test lib/*.test.ts"
   },
   "dependencies": {

@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 import { FeedWrapper } from "@/components/feed-wrapper";
@@ -16,7 +16,7 @@ import { Header } from "./header";
 import { Unit } from "./unit";
 
 const LearnPage = async () => {
-  await requireUser();
+  await requireStudent();
 
   const userProgressData = getUserProgress();
   const courseProgressData = getCourseProgress();

@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 import { getLesson, getUserProgress } from "@/db/queries";
@@ -12,7 +12,7 @@ type LessonIdPageProps = {
 };
 
 const LessonIdPage = async ({ params }: LessonIdPageProps) => {
-  await requireUser();
+  await requireStudent();
 
   const { lessonId } = await params;
 

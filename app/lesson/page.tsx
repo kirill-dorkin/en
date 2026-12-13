@@ -1,4 +1,4 @@
-import { requireUser } from "@/lib/auth";
+import { requireStudent } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 import { getLesson, getUserProgress } from "@/db/queries";
@@ -6,7 +6,7 @@ import { getLesson, getUserProgress } from "@/db/queries";
 import { Quiz } from "./quiz";
 
 const LessonPage = async () => {
-  await requireUser();
+  await requireStudent();
 
   const lessonData = getLesson();
   const userProgressData = getUserProgress();

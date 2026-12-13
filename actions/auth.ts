@@ -49,18 +49,14 @@ export const register = async (
 
   if (!user) return { error: "Эта почта уже зарегистрирована. Войдите с ней." };
 
-  // Start on the open starter course; joining a group switches to its course.
-  const course = await db.query.courses.findFirst({
-    orderBy: (courses, { asc }) => [asc(courses.id)],
-  });
-  await db.insert(userProgress).values({
-    userId: user.id,
-    userName: user.name,
-    activeCourseId: course?.id,
-  });
+  // Points and hearts belong to students; the course comes with the group.
+  if (role === "STUDENT")
+    await db
+      .insert(userProgress)
+      .values({ userId: user.id, userName: user.name });
 
   await startSession(user.id);
-  redirect("/learn");
+  redirect("/class");
 };
 
 export const login = async (

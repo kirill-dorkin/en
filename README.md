@@ -17,7 +17,6 @@
 cp .env.example .env.local   # заполнить значения
 pnpm install
 pnpm db:push                 # создать таблицы
-pnpm db:seed                 # стартовый курс (только в пустую базу)
 pnpm dev
 ```
 
