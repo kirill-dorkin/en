@@ -42,7 +42,7 @@ const LeaderboardPage = async () => {
             Рейтинг
           </h1>
           <p className="mb-6 text-center text-lg text-muted-foreground">
-            Десять учеников с наибольшим числом очков.
+            Лучшие по очкам среди тех, с кем вы занимаетесь в группах.
           </p>
 
           <Separator className="mb-4 h-0.5 rounded-full" />

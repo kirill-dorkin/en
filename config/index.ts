@@ -3,5 +3,5 @@ import type { Metadata } from "next";
 export const siteConfig: Metadata = {
   title: "Enly",
   description:
-    "Английский для класса: короткие уроки, очки, рейтинг и кабинет учителя.",
+    "Английский в группах: учитель ведёт свои группы и даёт уроки, ученики занимаются и видят свой прогресс.",
 } as const;

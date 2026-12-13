@@ -1,6 +1,12 @@
 "use client";
 
-import { type PropsWithChildren, startTransition, useActionState } from "react";
+import {
+  type PropsWithChildren,
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+} from "react";
 
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -27,9 +33,16 @@ export const ActionForm = ({
   children,
 }: ActionFormProps) => {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const form = useRef<HTMLFormElement>(null);
+
+  // After a success the entered values are done with; after an error they stay.
+  useEffect(() => {
+    if (state?.success) form.current?.reset();
+  }, [state]);
 
   return (
     <form
+      ref={form}
       className={cn("flex flex-col gap-y-4", className)}
       // Submitted by hand: with <form action> React clears the fields after an error.
       onSubmit={(e) => {

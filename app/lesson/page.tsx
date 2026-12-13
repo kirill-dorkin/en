@@ -29,6 +29,7 @@ const LessonPage = async () => {
   return (
     <Quiz
       initialLessonId={lesson.id}
+      initialLessonNote={lesson.note}
       initialLessonChallenges={lesson.challenges}
       initialHearts={userProgress.hearts}
       initialPercentage={initialPercentage}

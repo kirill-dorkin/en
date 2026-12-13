@@ -8,8 +8,8 @@ import {
 } from "@/components/action-form";
 
 const roles = [
-  ["STUDENT", "Ученик", "Прохожу уроки и вхожу в класс по коду"],
-  ["TEACHER", "Учитель", "Веду классы, создаю уроки, вижу результаты"],
+  ["STUDENT", "Ученик", "Занимаюсь в группе у своего учителя"],
+  ["TEACHER", "Учитель", "Веду группы, даю уроки, вижу результаты"],
 ];
 
 const SignUpPage = () => {
@@ -20,7 +20,7 @@ const SignUpPage = () => {
       </h1>
 
       <ActionForm action={register} submit="Создать аккаунт">
-        <fieldset className="group">
+        <fieldset>
           <legend className={labelClassName}>Кто вы</legend>
 
           <div className="grid grid-cols-2 gap-2">
@@ -40,18 +40,6 @@ const SignUpPage = () => {
                 <span className="block text-sm text-neutral-500">{hint}</span>
               </label>
             ))}
-          </div>
-
-          <div className="mt-4 hidden group-has-[[value=TEACHER]:checked]:block">
-            <label className={labelClassName} htmlFor="teacherCode">
-              Код учителя (его выдаёт администратор школы)
-            </label>
-            <input
-              className={inputClassName}
-              id="teacherCode"
-              name="teacherCode"
-              autoComplete="off"
-            />
           </div>
         </fieldset>
 

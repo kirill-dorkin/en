@@ -46,6 +46,12 @@ const LearnPage = async () => {
       </StickyWrapper>
       <FeedWrapper>
         <Header title={userProgress.activeCourse.title} />
+        {units.length === 0 && (
+          <p className="text-center text-lg text-muted-foreground">
+            В этом курсе пока нет уроков. Как только учитель даст первый, он
+            появится здесь.
+          </p>
+        )}
         {units.map((unit) => (
           <div key={unit.id} className="mb-10">
             <Unit

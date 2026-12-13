@@ -17,10 +17,42 @@ import {
   users,
 } from "./schema";
 
-export const getCourses = cache(async () => {
-  const data = await db.query.courses.findMany();
+// Groups the signed-in user teaches or has joined.
+export const getMyClasses = cache(async () => {
+  const user = await currentUser();
 
-  return data;
+  if (!user) return [];
+
+  if (user.role === "TEACHER")
+    return db.select().from(classes).where(eq(classes.teacherId, user.id));
+
+  return db
+    .select({
+      id: classes.id,
+      name: classes.name,
+      code: classes.code,
+      courseId: classes.courseId,
+      teacherId: classes.teacherId,
+    })
+    .from(classMembers)
+    .innerJoin(classes, eq(classMembers.classId, classes.id))
+    .where(eq(classMembers.userId, user.id));
+});
+
+// The open starter course plus the courses of the user's own groups.
+export const getCourses = cache(async () => {
+  const [all, groupCourses, myClasses] = await Promise.all([
+    db.query.courses.findMany(),
+    db.select({ courseId: classes.courseId }).from(classes),
+    getMyClasses(),
+  ]);
+
+  const belongsToGroup = new Set(groupCourses.map((c) => c.courseId));
+  const mine = new Set(myClasses.map((c) => c.courseId));
+
+  return all.filter(
+    (course) => !belongsToGroup.has(course.id) || mine.has(course.id)
+  );
 });
 
 export const getUserProgress = cache(async () => {
@@ -161,6 +193,7 @@ export const getLesson = cache(async (id?: number) => {
   const data = await db.query.lessons.findFirst({
     where: eq(lessons.id, lessonId),
     with: {
+      unit: true,
       challenges: {
         orderBy: (challenges, { asc }) => [asc(challenges.order)],
         with: {
@@ -174,6 +207,10 @@ export const getLesson = cache(async (id?: number) => {
   });
 
   if (!data || !data.challenges) return null;
+
+  // A lesson id from another group's course must not open.
+  const userProgress = await getUserProgress();
+  if (data.unit.courseId !== userProgress?.activeCourseId) return null;
 
   const normalizedChallenges = data.challenges.map((challenge) => {
     const completed =
@@ -207,12 +244,31 @@ export const getLessonPercentage = cache(async () => {
   return percentage;
 });
 
+// Top ten among the people the user studies with: everyone in their groups.
 export const getTopTenUsers = cache(async () => {
   const { userId } = await auth();
 
   if (!userId) return [];
 
+  const myClasses = await getMyClasses();
+  const groupmates =
+    myClasses.length === 0
+      ? []
+      : await db
+          .select({ userId: classMembers.userId })
+          .from(classMembers)
+          .where(
+            inArray(
+              classMembers.classId,
+              myClasses.map((c) => c.id)
+            )
+          );
+
   const data = await db.query.userProgress.findMany({
+    where: inArray(userProgress.userId, [
+      userId,
+      ...groupmates.map((g) => g.userId),
+    ]),
     orderBy: (userProgress, { desc }) => [desc(userProgress.points)],
     limit: 10,
     columns: {
@@ -226,21 +282,10 @@ export const getTopTenUsers = cache(async () => {
   return data;
 });
 
-// Classes of the signed-in user (taught or joined), each with its students,
-// their points and how many lessons they have finished.
+// The user's groups, each with its students, their points and how many of
+// the group's lessons they have finished.
 export const getClasses = cache(async () => {
-  const user = await currentUser();
-
-  if (!user) return [];
-
-  const myClasses =
-    user.role === "TEACHER"
-      ? await db.select().from(classes).where(eq(classes.teacherId, user.id))
-      : await db
-          .select({ id: classes.id, name: classes.name, code: classes.code })
-          .from(classMembers)
-          .innerJoin(classes, eq(classMembers.classId, classes.id))
-          .where(eq(classMembers.userId, user.id));
+  const myClasses = await getMyClasses();
 
   if (myClasses.length === 0) return [];
 
@@ -263,10 +308,22 @@ export const getClasses = cache(async () => {
 
   const memberIds = [...new Set(members.map((member) => member.userId))];
 
-  const [allChallenges, completed] = await Promise.all([
+  const [groupChallenges, completed] = await Promise.all([
     db
-      .select({ id: challenges.id, lessonId: challenges.lessonId })
-      .from(challenges),
+      .select({
+        id: challenges.id,
+        lessonId: challenges.lessonId,
+        courseId: units.courseId,
+      })
+      .from(challenges)
+      .innerJoin(lessons, eq(challenges.lessonId, lessons.id))
+      .innerJoin(units, eq(lessons.unitId, units.id))
+      .where(
+        inArray(
+          units.courseId,
+          myClasses.map((c) => c.courseId)
+        )
+      ),
     memberIds.length === 0
       ? []
       : db
@@ -283,13 +340,6 @@ export const getClasses = cache(async () => {
           ),
   ]);
 
-  const challengesByLesson = new Map<number, number[]>();
-  for (const challenge of allChallenges)
-    challengesByLesson.set(challenge.lessonId, [
-      ...(challengesByLesson.get(challenge.lessonId) ?? []),
-      challenge.id,
-    ]);
-
   const doneByUser = new Map<string, Set<number>>();
   for (const { userId, challengeId } of completed)
     doneByUser.set(
@@ -297,26 +347,36 @@ export const getClasses = cache(async () => {
       (doneByUser.get(userId) ?? new Set()).add(challengeId)
     );
 
-  const lessonsCompleted = (userId: string) => {
-    const done = doneByUser.get(userId);
-    if (!done) return 0;
+  return myClasses.map((c) => {
+    // lesson id -> ids of its questions, for this group's course only
+    const lessonChallenges = new Map<number, number[]>();
+    for (const challenge of groupChallenges)
+      if (challenge.courseId === c.courseId)
+        lessonChallenges.set(challenge.lessonId, [
+          ...(lessonChallenges.get(challenge.lessonId) ?? []),
+          challenge.id,
+        ]);
 
-    return [...challengesByLesson.values()].filter((ids) =>
-      ids.every((id) => done.has(id))
-    ).length;
-  };
+    return {
+      ...c,
+      totalLessons: lessonChallenges.size,
+      members: members
+        .filter((member) => member.classId === c.id)
+        .map((member) => {
+          const done = doneByUser.get(member.userId);
 
-  return myClasses.map((c) => ({
-    ...c,
-    totalLessons: challengesByLesson.size,
-    members: members
-      .filter((member) => member.classId === c.id)
-      .map((member) => ({
-        userId: member.userId,
-        name: member.name,
-        points: member.points ?? 0,
-        lessonsCompleted: lessonsCompleted(member.userId),
-      }))
-      .sort((a, b) => b.points - a.points),
-  }));
+          return {
+            userId: member.userId,
+            name: member.name,
+            points: member.points ?? 0,
+            lessonsCompleted: done
+              ? [...lessonChallenges.values()].filter((ids) =>
+                  ids.every((id) => done.has(id))
+                ).length
+              : 0,
+          };
+        })
+        .sort((a, b) => b.points - a.points),
+    };
+  });
 });

@@ -1,6 +1,6 @@
 "use server";
 
-import { randomUUID, timingSafeEqual } from "crypto";
+import { randomUUID } from "crypto";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 
@@ -16,14 +16,6 @@ import {
 
 const field = (formData: FormData, name: string) =>
   String(formData.get(name) ?? "").trim();
-
-// Teachers can edit the course, so becoming one needs the school's code.
-const isTeacherCode = (code: string) => {
-  const expected = process.env.TEACHER_CODE;
-  if (!expected || code.length !== expected.length) return false;
-
-  return timingSafeEqual(Buffer.from(code), Buffer.from(expected));
-};
 
 export const register = async (
   _state: FormState,
@@ -42,10 +34,6 @@ export const register = async (
     return { error: "Пароль должен быть не короче 6 символов." };
   if (role !== "TEACHER" && role !== "STUDENT")
     return { error: "Выберите, кто вы: учитель или ученик." };
-  if (role === "TEACHER" && !isTeacherCode(field(formData, "teacherCode")))
-    return {
-      error: "Код учителя не подходит. Уточните его у администратора школы.",
-    };
 
   const [user] = await db
     .insert(users)
@@ -61,7 +49,7 @@ export const register = async (
 
   if (!user) return { error: "Эта почта уже зарегистрирована. Войдите с ней." };
 
-  // Start everyone on the first course so they land straight on the lessons.
+  // Start on the open starter course; joining a group switches to its course.
   const course = await db.query.courses.findFirst({
     orderBy: (courses, { asc }) => [asc(courses.id)],
   });

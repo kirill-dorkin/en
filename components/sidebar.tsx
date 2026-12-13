@@ -41,9 +41,9 @@ export const Sidebar = async ({ className }: SidebarProps) => {
         />
         <SidebarItem label="Задания" href="/quests" iconSrc="/quests.svg" />
         <SidebarItem label="Магазин" href="/shop" iconSrc="/shop.svg" />
-        <SidebarItem label="Класс" href="/class" iconSrc="/girl.svg" />
+        <SidebarItem label="Группы" href="/class" iconSrc="/girl.svg" />
         {user?.role === "TEACHER" && (
-          <SidebarItem label="Новый урок" href="/teach" iconSrc="/robot.svg" />
+          <SidebarItem label="Уроки групп" href="/teach" iconSrc="/robot.svg" />
         )}
       </div>
 

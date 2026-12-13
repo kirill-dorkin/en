@@ -7,12 +7,18 @@ import { challengeOptions, challenges, lessons } from "./schema";
 export const insertLesson = async (lesson: {
   unitId: number;
   title: string;
+  note?: string;
   order: number;
   words: LessonWord[];
 }) => {
   const [created] = await db
     .insert(lessons)
-    .values({ unitId: lesson.unitId, title: lesson.title, order: lesson.order })
+    .values({
+      unitId: lesson.unitId,
+      title: lesson.title,
+      note: lesson.note || null,
+      order: lesson.order,
+    })
     .returning();
 
   const built = buildChallenges(lesson.words);

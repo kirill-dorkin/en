@@ -10,6 +10,7 @@ import { toast } from "sonner";
 
 import { upsertChallengeProgress } from "@/actions/challenge-progress";
 import { reduceHearts } from "@/actions/user-progress";
+import { Button } from "@/components/ui/button";
 import { MAX_HEARTS } from "@/constants";
 import { challengeOptions, challenges } from "@/db/schema";
 import { useHeartsModal } from "@/store/use-hearts-modal";
@@ -25,6 +26,7 @@ type QuizProps = {
   initialPercentage: number;
   initialHearts: number;
   initialLessonId: number;
+  initialLessonNote: string | null;
   initialLessonChallenges: (typeof challenges.$inferSelect & {
     completed: boolean;
     challengeOptions: (typeof challengeOptions.$inferSelect)[];
@@ -35,6 +37,7 @@ export const Quiz = ({
   initialPercentage,
   initialHearts,
   initialLessonId,
+  initialLessonNote,
   initialLessonChallenges,
 }: QuizProps) => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -72,6 +75,7 @@ export const Quiz = ({
     return uncompletedIndex === -1 ? 0 : uncompletedIndex;
   });
 
+  const [introDone, setIntroDone] = useState(!initialLessonNote);
   const [selectedOption, setSelectedOption] = useState<number>();
   const [status, setStatus] = useState<"none" | "wrong" | "correct">("none");
 
@@ -156,6 +160,35 @@ export const Quiz = ({
       });
     }
   };
+
+  if (!introDone) {
+    return (
+      <>
+        <div className="flex-1">
+          <div className="mx-auto flex h-full max-w-[600px] flex-col justify-center gap-y-6 px-6 lg:px-0">
+            <h1 className="text-lg font-bold text-neutral-700 lg:text-3xl">
+              Объяснение учителя
+            </h1>
+            <p className="whitespace-pre-wrap text-neutral-600 lg:text-lg">
+              {initialLessonNote}
+            </p>
+          </div>
+        </div>
+
+        <footer className="h-[100px] border-t-2 lg:h-[140px]">
+          <div className="mx-auto flex h-full max-w-[1140px] items-center justify-end px-6 lg:px-10">
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => setIntroDone(true)}
+            >
+              К вопросам
+            </Button>
+          </div>
+        </footer>
+      </>
+    );
+  }
 
   if (!challenge) {
     return (

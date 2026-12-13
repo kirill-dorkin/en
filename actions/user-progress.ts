@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 
 import { MAX_HEARTS, POINTS_TO_REFILL } from "@/constants";
 import db from "@/db/drizzle";
-import { getCourseById, getUserProgress } from "@/db/queries";
+import { getCourses, getUserProgress } from "@/db/queries";
 import { challengeProgress, challenges, userProgress } from "@/db/schema";
 
 export const upsertUserProgress = async (courseId: number) => {
@@ -16,12 +16,9 @@ export const upsertUserProgress = async (courseId: number) => {
 
   if (!userId || !user) throw new Error("Unauthorized.");
 
-  const course = await getCourseById(courseId);
-
-  if (!course) throw new Error("Course not found.");
-
-  if (!course.units.length || !course.units[0].lessons.length)
-    throw new Error("Course is empty.");
+  // getCourses lists only what this user may study: no other group's course.
+  if (!(await getCourses()).some((course) => course.id === courseId))
+    throw new Error("Course not found.");
 
   const existingUserProgress = await getUserProgress();
 
