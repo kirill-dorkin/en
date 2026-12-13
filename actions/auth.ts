@@ -82,8 +82,10 @@ export const login = async (
 
   await startSession(user.id);
 
+  // An invitation is confirmed on its own page, never joined silently.
   const join = field(formData, "join");
-  if (user.role === "STUDENT" && join) await addToClass(user, join);
+  if (user.role === "STUDENT" && join)
+    redirect(`/join/${encodeURIComponent(join)}`);
 
   redirect("/learn");
 };
