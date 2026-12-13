@@ -14,6 +14,12 @@ import {
   hashPassword,
   startSession,
 } from "@/lib/auth";
+import { sendMail, siteUrl } from "@/lib/mail";
+import {
+  createResetToken,
+  isResetTokenValid,
+  resetTokenUserId,
+} from "@/lib/reset-token";
 
 const field = (formData: FormData, name: string) =>
   String(formData.get(name) ?? "").trim();
@@ -87,6 +93,65 @@ export const login = async (
   if (user.role === "STUDENT" && join)
     redirect(`/join/${encodeURIComponent(join)}`);
 
+  redirect("/learn");
+};
+
+// shortcut: no limit on how often a letter can be requested, add one
+// (per address, per hour) if someone starts flooding a mailbox.
+export const requestReset = async (
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> => {
+  const user = await db.query.users.findFirst({
+    where: eq(users.email, field(formData, "email").toLowerCase()),
+  });
+
+  if (user) {
+    try {
+      await sendMail({
+        to: user.email,
+        subject: "Новый пароль для Enly",
+        text: `Здравствуйте, ${user.name}!\n\nЧтобы задать новый пароль, откройте ссылку:\n${siteUrl()}/reset/${createResetToken(user)}\n\nСсылка работает один час и только один раз. Если вы не просили новый пароль, ничего делать не нужно: старый остаётся в силе.`,
+      });
+    } catch (error) {
+      console.error(error);
+      return { error: "Не получилось отправить письмо. Попробуйте позже." };
+    }
+  }
+
+  // The same answer whether or not the address is registered, so the form
+  // cannot be used to find out who has an account.
+  return {
+    success:
+      "Если эта почта зарегистрирована, письмо со ссылкой уже в пути. Проверьте и папку «Спам».",
+  };
+};
+
+export const setNewPassword = async (
+  _state: FormState,
+  formData: FormData
+): Promise<FormState> => {
+  const token = field(formData, "token");
+  const password = String(formData.get("password") ?? "");
+
+  if (password.length < 6 || password.length > 200)
+    return { error: "Пароль должен быть не короче 6 символов." };
+
+  const user = await db.query.users.findFirst({
+    where: eq(users.id, resetTokenUserId(token)),
+  });
+  if (!user || !isResetTokenValid(token, user))
+    return {
+      error:
+        "Ссылка устарела или уже использована. Запросите новую на странице входа.",
+    };
+
+  await db
+    .update(users)
+    .set({ passwordHash: hashPassword(password) })
+    .where(eq(users.id, user.id));
+
+  await startSession(user.id);
   redirect("/learn");
 };
 

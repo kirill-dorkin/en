@@ -6,6 +6,7 @@ import {
   inputClassName,
   labelClassName,
 } from "@/components/action-form";
+import { mailConfigured } from "@/lib/mail";
 
 type SignInPageProps = {
   searchParams: Promise<{ join?: string }>;
@@ -62,8 +63,17 @@ const SignInPage = async ({ searchParams }: SignInPageProps) => {
       </p>
 
       <p className="mt-3 text-center text-sm text-neutral-500">
-        Забыли пароль? Ученику новый пароль выдаёт учитель: в списке своей
-        группы.
+        {mailConfigured() ? (
+          <>
+            <Link href="/forgot" className="font-bold text-sky-500">
+              Забыли пароль?
+            </Link>{" "}
+            Пришлём ссылку на почту. Ученику новый пароль может выдать и
+            учитель.
+          </>
+        ) : (
+          "Забыли пароль? Ученику новый пароль выдаёт учитель: в списке своей группы."
+        )}
       </p>
     </div>
   );

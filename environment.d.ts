@@ -9,6 +9,10 @@ declare global {
 
       // secret that signs the session cookie
       SESSION_SECRET: string;
+
+      // password recovery letters; optional
+      RESEND_API_KEY?: string;
+      EMAIL_FROM?: string;
     }
   }
 }
