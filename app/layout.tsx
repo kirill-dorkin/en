@@ -1,19 +1,36 @@
-import type { Metadata } from "next";
-import { Literata, Onest } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Nunito } from "next/font/google";
+
+import { ExitModal } from "@/components/modals/exit-modal";
+import { HeartsModal } from "@/components/modals/hearts-modal";
+import { PracticeModal } from "@/components/modals/practice-modal";
+import { Toaster } from "@/components/ui/sonner";
+import { siteConfig } from "@/config";
+
 import "./globals.css";
 
-const onest = Onest({ variable: "--font-onest", subsets: ["latin", "cyrillic"] });
-const literata = Literata({ variable: "--font-literata", subsets: ["latin", "cyrillic"] });
+const font = Nunito({ subsets: ["latin", "cyrillic"] });
 
-export const metadata: Metadata = {
-  title: "en. Английский для класса",
-  description: "Учитель задаёт слова, ученики учат их карточками и тестом, учитель видит результаты.",
+export const viewport: Viewport = {
+  themeColor: "#8B5CF6",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export const metadata: Metadata = siteConfig;
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html lang="ru" className={`${onest.variable} ${literata.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+    <html lang="ru">
+      <body className={font.className}>
+        <Toaster theme="light" richColors closeButton />
+        <ExitModal />
+        <HeartsModal />
+        <PracticeModal />
+        {children}
+      </body>
     </html>
   );
 }
